@@ -82,18 +82,25 @@ if __name__ == "__main__":
 def summarize_cross_cuts(alloc_df) -> dict[str, str]:
     """Identify who was rationed vs protected across Category x Regime cross-cuts."""
     df = alloc_df.copy()
+    df["fulfilled"] = df[["lp_allocated_qty", "optimal_order_qty"]].min(axis=1)
     df["unmet"] = (df["optimal_order_qty"] - df["lp_allocated_qty"]).clip(lower=0.0)
     grp = df.groupby(["cat_id", "demand_regime"], as_index=False).agg(
-        opt=("optimal_order_qty", "sum"), alloc=("lp_allocated_qty", "sum"), unmet=("unmet", "sum")
+        opt=("optimal_order_qty", "sum"),
+        alloc=("lp_allocated_qty", "sum"),
+        fulfilled=("fulfilled", "sum"),
+        unmet=("unmet", "sum"),
     )
-    grp["fill_rate"] = grp["alloc"] / grp["opt"].clip(lower=1e-6)
+    grp["fill_rate"] = grp["fulfilled"] / grp["opt"].clip(lower=1e-6)
+    grp["alloc_ratio"] = grp["alloc"] / grp["opt"].clip(lower=1e-6)
     w = grp.sort_values(["unmet", "fill_rate"], ascending=[False, True]).iloc[0]
-    b = grp.sort_values(["fill_rate", "alloc"], ascending=[False, False]).iloc[0]
+    b = grp.sort_values(["fill_rate", "alloc_ratio"], ascending=[False, False]).iloc[0]
     top_rat = (
         f"{w['cat_id']} / {w['demand_regime']} "
         f"({w['fill_rate'] * 100:.1f}% fill, {w['unmet']:,.0f} units rationed)"
     )
-    top_pro = f"{b['cat_id']} / {b['demand_regime']} ({b['fill_rate'] * 100:.1f}% fill)"
+    buf_pct = max(0.0, (float(b["alloc_ratio"]) - 1.0) * 100.0)
+    buf_txt = f" + {buf_pct:.1f}% P90 safety buffer" if buf_pct > 0.5 else ""
+    top_pro = f"{b['cat_id']} / {b['demand_regime']} ({b['fill_rate'] * 100:.1f}% fill{buf_txt})"
     return {"top_rationed": top_rat, "protected": top_pro}
 
 
@@ -131,10 +138,17 @@ def answer_stakeholder_question(
     sym: str = "\u00a3",
     domain_lens: str = "Retail",
 ) -> str:
-    """Deterministic, zero-hallucination NLU/NLG response adapted to domain vocabulary."""
+    """Deterministic NLU/NLG response with cross-cut attribution and LP dual sensitivity."""
     q = question.lower()
     cuts = summarize_cross_cuts(alloc_df)
     lex = _resolve_lexicon(domain_lens)
+    if any(k in q for k in ("what if", "increase", "extra", "more budget", "marginal")):
+        gain = payload.avg_budget_shadow_price * 10000.0
+        return (
+            f"**LP Dual Sensitivity ({lex['cap']}):** At shadow price "
+            f"**{sym}{payload.avg_budget_shadow_price:.4f}/{sym}1**, adding **{sym}10,000** "
+            f"unlocks ~**{sym}{gain:,.2f}** in {lex['val']} while the constraint binds."
+        )
     if any(k in q for k in ("who", "ration", "cut", "protect", "segment", "regime")):
         return (
             f"**Cross-Cut Attribution:** Highest rationing hit **{cuts['top_rationed']}**, "
@@ -155,7 +169,7 @@ def answer_stakeholder_question(
         return (
             f"**Governance and Risk:** Max PSI is **{payload.max_psi_score:.4f}** "
             f"(**{payload.system_health_status}**) with "
-            f"**{payload.mean_conformal_coverage * 100:.1f}%** forecast reliability."
+            f"**{payload.mean_conformal_coverage * 100:.1f}%** reliability."
         )
     return (
         f"**Executive Synthesis:** **{cuts['protected']}** is protected while "

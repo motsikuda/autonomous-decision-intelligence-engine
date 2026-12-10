@@ -73,3 +73,7 @@ def test_all_story_charts_and_crosscut_nlp() -> None:
     assert "AOG avoidance" in answer_stakeholder_question(
         "Who?", alloc_df, payload, domain_lens="Aviation MRO"
     )
+
+    assert "LP Dual Sensitivity" in answer_stakeholder_question(
+        "What if budget increases?", alloc_df, payload
+    )
