@@ -1,0 +1,79 @@
+from pathlib import Path
+
+import duckdb
+from pydantic import BaseModel, Field
+
+
+class ExecutiveBriefingPayload(BaseModel):
+    horizon_days: int = Field(ge=1)
+    total_decisions: int = Field(ge=1)
+    total_allocated_units: float
+    avg_budget_shadow_price: float
+    avg_shelf_shadow_price: float
+    min_conformal_coverage: float
+    mean_conformal_coverage: float
+    smooth_segment_savings: float
+    max_psi_score: float
+    system_health_status: str
+    recommended_ops_action: str
+
+
+def extract_executive_state(
+    db_path: Path = Path("warehouse/decision_engine.duckdb"),
+) -> ExecutiveBriefingPayload:
+    con = duckdb.connect(str(db_path), read_only=True)
+    try:
+        sh = con.execute(
+            "SELECT COUNT(DISTINCT day_num), SUM(allocated_units), "
+            "AVG(budget_shadow_price), AVG(shelf_shadow_price) "
+            "FROM main_gold.mart_shadow_prices"
+        ).fetchone()
+        mm = con.execute(
+            "SELECT SUM(rows), MIN(coverage_80), AVG(coverage_80), "
+            "SUM(CASE WHEN demand_regime = 'Smooth' THEN net_savings ELSE 0.0 END) "
+            "FROM main_gold.mart_model_metrics"
+        ).fetchone()
+        dr = con.execute(
+            "SELECT MAX(psi_score), MAX(health_status), MAX(recommended_action) "
+            "FROM main_gold.mart_drift_telemetry"
+        ).fetchone()
+        return ExecutiveBriefingPayload(
+            horizon_days=int(sh[0] or 0),
+            total_decisions=int(mm[0] or 0),
+            total_allocated_units=round(float(sh[1] or 0.0), 2),
+            avg_budget_shadow_price=round(float(sh[2] or 0.0), 4),
+            avg_shelf_shadow_price=round(float(sh[3] or 0.0), 4),
+            min_conformal_coverage=round(float(mm[1] or 0.0), 4),
+            mean_conformal_coverage=round(float(mm[2] or 0.0), 4),
+            smooth_segment_savings=round(float(mm[3] or 0.0), 2),
+            max_psi_score=round(float(dr[0] or 0.0), 4),
+            system_health_status=str(dr[1] or "GREEN"),
+            recommended_ops_action=str(dr[2] or "NO_ACTION"),
+        )
+    finally:
+        con.close()
+
+
+def render_executive_briefing(payload: ExecutiveBriefingPayload) -> str:
+    return (
+        f"### Autonomous Decision Intelligence Briefing ({payload.horizon_days}-Day Horizon)\n"
+        f"- **Scale and Allocation:** Evaluated **{payload.total_decisions:,}** SKU-day decisions, "
+        f"allocating **{payload.total_allocated_units:,.2f}** constrained replenishment units.\n"
+        f"- **Capital and Shelf Shadow Prices:** Each additional $1.00 of working capital yields "
+        f"**${payload.avg_budget_shadow_price:.4f}** in expected margin; each shelf slot yields "
+        f"**${payload.avg_shelf_shadow_price:.4f}**.\n"
+        f"- **Conformal Uncertainty and Regret:** Mondrian CQR achieved "
+        f"**{payload.mean_conformal_coverage * 100:.1f}%** mean coverage "
+        f"(min **{payload.min_conformal_coverage * 100:.1f}%** vs 80% target), generating "
+        f"**${payload.smooth_segment_savings:,.2f}** net savings in high-velocity Smooth SKUs.\n"
+        f"- **Autonomous Drift Telemetry:** Max feature PSI is **{payload.max_psi_score:.4f}** "
+        f"(**{payload.system_health_status}**); "
+        f"system directive: **{payload.recommended_ops_action}**."
+    )
+
+
+if __name__ == "__main__":
+    state = extract_executive_state()
+    print(state.model_dump_json(indent=2))
+    print()
+    print(render_executive_briefing(state))
