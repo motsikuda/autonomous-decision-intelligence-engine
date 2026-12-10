@@ -30,28 +30,27 @@ def estimate_causal_elasticity(
         half = sample_rows // 2
         query = f"""
             WITH price_shocks AS (
-                SELECT cat_id, dept_id, demand_regime, sell_price, prev_sell_price, units_sold,
+                SELECT cat_id, dept_id, demand_regime, sell_price, promo_depth_90d, units_sold,
                 {", ".join(CONFOUNDER_COLS)}
                 FROM main_gold.mart_demand_features
-                WHERE day_num <= {max_train_day} AND prev_sell_price > 0 AND rmean_28 IS NOT NULL
-                AND ABS(price_change_pct) > 0.005
+                WHERE day_num <= {max_train_day} AND promo_depth_90d >= 0 AND rmean_28 IS NOT NULL
+                AND promo_depth_90d > 0.02
                 USING SAMPLE {half} ROWS (reservoir, 42)
             ),
             baseline_days AS (
-                SELECT cat_id, dept_id, demand_regime, sell_price, prev_sell_price, units_sold,
+                SELECT cat_id, dept_id, demand_regime, sell_price, promo_depth_90d, units_sold,
                 {", ".join(CONFOUNDER_COLS)}
                 FROM main_gold.mart_demand_features
-                WHERE day_num <= {max_train_day} AND prev_sell_price > 0 AND rmean_28 IS NOT NULL
-                AND ABS(price_change_pct) <= 0.005
+                WHERE day_num <= {max_train_day} AND promo_depth_90d >= 0 AND rmean_28 IS NOT NULL
+                AND promo_depth_90d <= 0.02
                 USING SAMPLE {half} ROWS (reservoir, 42)
             )
             SELECT * FROM price_shocks UNION ALL SELECT * FROM baseline_days
         """
         df = con.execute(query).df()
         y = np.log1p(df["units_sold"].to_numpy(dtype=float))
-        t = np.log(
-            df["sell_price"].to_numpy(dtype=float) / df["prev_sell_price"].to_numpy(dtype=float)
-        )
+        depth = np.clip(df["promo_depth_90d"].to_numpy(dtype=float), 0.0, 0.80)
+        t = np.log(1.0 - depth)
         w = df[CONFOUNDER_COLS].fillna(0.0).to_numpy(dtype=float)
 
         x_raw = pd.get_dummies(df[["cat_id", "demand_regime"]], drop_first=True, dtype=float)

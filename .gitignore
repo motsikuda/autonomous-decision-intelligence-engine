@@ -12,3 +12,5 @@ data/landing_zone/*
 warehouse/dbt_project/target/
 warehouse/dbt_project/logs/
 logs/
+
+.agents/
