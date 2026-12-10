@@ -77,3 +77,56 @@ if __name__ == "__main__":
     print(state.model_dump_json(indent=2))
     print()
     print(render_executive_briefing(state))
+
+
+def summarize_cross_cuts(alloc_df) -> dict[str, str]:
+    """Identify who was rationed vs protected across Category x Regime cross-cuts."""
+    df = alloc_df.copy()
+    df["unmet"] = (df["optimal_order_qty"] - df["lp_allocated_qty"]).clip(lower=0.0)
+    grp = df.groupby(["cat_id", "demand_regime"], as_index=False).agg(
+        opt=("optimal_order_qty", "sum"), alloc=("lp_allocated_qty", "sum"), unmet=("unmet", "sum")
+    )
+    grp["fill_rate"] = grp["alloc"] / grp["opt"].clip(lower=1e-6)
+    w = grp.sort_values(["unmet", "fill_rate"], ascending=[False, True]).iloc[0]
+    b = grp.sort_values(["fill_rate", "alloc"], ascending=[False, False]).iloc[0]
+    top_rat = (
+        f"{w['cat_id']} / {w['demand_regime']} "
+        f"({w['fill_rate'] * 100:.1f}% fill, {w['unmet']:,.0f} units rationed)"
+    )
+    top_pro = f"{b['cat_id']} / {b['demand_regime']} ({b['fill_rate'] * 100:.1f}% fill)"
+    return {"top_rationed": top_rat, "protected": top_pro}
+
+
+def answer_stakeholder_question(
+    question: str, alloc_df, payload: ExecutiveBriefingPayload, sym: str = "\u00a3"
+) -> str:
+    """Deterministic, zero-hallucination NLU/NLG response grounded in live LP and telemetry."""
+    q = question.lower()
+    cuts = summarize_cross_cuts(alloc_df)
+    if any(k in q for k in ("who", "ration", "cut", "protect", "segment", "regime")):
+        return (
+            f"**Cross-Cut Attribution:** Highest rationing hit **{cuts['top_rationed']}**, "
+            f"while the LP solver protected **{cuts['protected']}**."
+        )
+    if any(k in q for k in ("why", "bottleneck", "constraint", "capital", "shelf", "budget")):
+        dom = (
+            "Working Capital"
+            if payload.avg_budget_shadow_price >= payload.avg_shelf_shadow_price
+            else "Physical Shelf Capacity"
+        )
+        return (
+            f"**Binding Constraint ({dom}):** Capital dual is "
+            f"**{sym}{payload.avg_budget_shadow_price:.4f}/{sym}1** vs. Shelf dual "
+            f"**{sym}{payload.avg_shelf_shadow_price:.4f}/unit**."
+        )
+    if any(k in q for k in ("drift", "safe", "health", "psi", "coverage", "risk")):
+        return (
+            f"**Governance and Risk:** Max PSI is **{payload.max_psi_score:.4f}** "
+            f"(**{payload.system_health_status}**) with "
+            f"**{payload.mean_conformal_coverage * 100:.1f}%** mean conformal coverage."
+        )
+    return (
+        f"**Executive Synthesis:** **{cuts['protected']}** is protected while "
+        f"**{cuts['top_rationed']}** absorbs constraint rationing under "
+        f"**{payload.system_health_status}** drift health."
+    )

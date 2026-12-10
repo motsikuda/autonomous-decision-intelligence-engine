@@ -13,7 +13,8 @@ def build_capital_sankey(alloc_df: pd.DataFrame) -> go.Figure:
     df["fulfilled"] = np.minimum(df["lp_allocated_qty"], df["optimal_order_qty"])
     df["rationed"] = np.maximum(0.0, df["optimal_order_qty"] - df["lp_allocated_qty"])
     cats = sorted(df["cat_id"].unique().tolist())
-    regs = sorted(df["demand_regime"].unique().tolist())
+    pref = ["Smooth", "Erratic", "Intermittent", "Lumpy"]
+    regs = [r for r in pref if r in set(df["demand_regime"])]
     outcomes = ["Fulfilled Order Q*", "Rationed / Stockout Risk"]
     labels = cats + regs + outcomes
     idx = {name: i for i, name in enumerate(labels)}
@@ -55,9 +56,9 @@ def build_policy_waterfall(
     base_val: float, bud_val: float, cap_val: float, active_val: float, sym: str
 ) -> go.Figure:
     """Decompose why portfolio economic value shifted from baseline to active policy."""
-    d_bud = bud_val - base_val
-    d_cap = cap_val - bud_val
-    d_shk = active_val - cap_val
+    d_bud = 0.0 if abs(bud_val - base_val) < 1.0 else bud_val - base_val
+    d_cap = 0.0 if abs(cap_val - bud_val) < 1.0 else cap_val - bud_val
+    d_shk = 0.0 if abs(active_val - cap_val) < 1.0 else active_val - cap_val
     fig = go.Figure(
         go.Waterfall(
             orientation="v",

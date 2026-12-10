@@ -1,6 +1,11 @@
 import pandas as pd
 import plotly.graph_objects as go
 
+from nlp.executive_briefing import (
+    ExecutiveBriefingPayload,
+    answer_stakeholder_question,
+    summarize_cross_cuts,
+)
 from ui.story_charts import (
     build_capital_sankey,
     build_causal_profit_curve,
@@ -12,7 +17,7 @@ from ui.story_charts import (
 )
 
 
-def test_all_story_charts_render() -> None:
+def test_all_story_charts_and_crosscut_nlp() -> None:
     alloc_df = pd.DataFrame(
         {
             "item_id": ["SKU_1", "SKU_1", "SKU_2"],
@@ -42,3 +47,22 @@ def test_all_story_charts_render() -> None:
         build_governance_psi(drift_df),
     ]
     assert all(isinstance(fig, go.Figure) and len(fig.data) >= 1 for fig in figs)
+    cuts = summarize_cross_cuts(alloc_df)
+    assert "HOBBIES / Lumpy" in cuts["top_rationed"]
+    assert "FOODS / Smooth" in cuts["protected"]
+    payload = ExecutiveBriefingPayload(
+        horizon_days=2,
+        total_decisions=3,
+        total_allocated_units=25.0,
+        avg_budget_shadow_price=0.05,
+        avg_shelf_shadow_price=0.01,
+        min_conformal_coverage=0.80,
+        mean_conformal_coverage=0.90,
+        smooth_segment_savings=120.0,
+        max_psi_score=0.06,
+        system_health_status="GREEN",
+        recommended_ops_action="NO_ACTION",
+    )
+    assert "HOBBIES / Lumpy" in answer_stakeholder_question("Who was rationed?", alloc_df, payload)
+    assert "Working Capital" in answer_stakeholder_question("Why bottleneck?", alloc_df, payload)
+    assert "GREEN" in answer_stakeholder_question("Is drift safe?", alloc_df, payload)

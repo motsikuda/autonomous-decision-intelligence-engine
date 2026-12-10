@@ -8,7 +8,12 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
-from nlp.executive_briefing import ExecutiveBriefingPayload, render_executive_briefing
+from nlp.executive_briefing import (
+    ExecutiveBriefingPayload,
+    answer_stakeholder_question,
+    render_executive_briefing,
+    summarize_cross_cuts,
+)
 from optimizer.supply_chain_optimizer import solve_store_day_lp
 from ui.story_charts import (
     build_capital_sankey,
@@ -154,6 +159,11 @@ with tab_cfo:
     col_r.plotly_chart(
         build_policy_waterfall(base_val, bud_val, cap_val, active_val, sym), width="stretch"
     )
+    cuts = summarize_cross_cuts(alloc_df)
+    st.info(
+        f"**Cross-Cut Attribution:** Protected **{cuts['protected']}** - "
+        f"Rationed **{cuts['top_rationed']}**"
+    )
 
 with tab_sc:
     st.subheader("Mondrian Conformal Fan and Portfolio Risk-Return Matrix")
@@ -203,3 +213,8 @@ with tab_gov:
     gv1, gv2 = st.columns([1.0, 1.2])
     gv1.plotly_chart(build_governance_psi(data["drift"]), width="stretch")
     gv2.markdown(render_executive_briefing(live_p))
+    q_in = gv2.text_input(
+        "Ask the Engine (Who was rationed? Why did value shift? Is drift safe?)",
+        "Who was rationed and why?",
+    )
+    gv2.success(answer_stakeholder_question(q_in, alloc_df, live_p, sym))
