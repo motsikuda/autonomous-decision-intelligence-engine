@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: mart_unit_economics
+    columns:
+      - name: store_id
+        tests: [not_null]
+      - name: item_id
+        tests: [not_null]
+      - name: newsvendor_critical_fractile
+        tests: [not_null]
+
+  - name: mart_demand_features
+    columns:
+      - name: item_id
+        tests: [not_null]
+      - name: store_id
+        tests: [not_null]
+      - name: day_num
+        tests: [not_null]
+      - name: sell_price
+        tests: [not_null]
+      - name: demand_regime
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Smooth', 'Erratic', 'Intermittent', 'Lumpy']

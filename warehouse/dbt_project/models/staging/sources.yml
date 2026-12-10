@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: m5_raw
+    schema: raw
+    tables:
+      - name: fact_sales_stream
+      - name: dim_calendar
+      - name: dim_prices
+      - name: ingestion_watermarks

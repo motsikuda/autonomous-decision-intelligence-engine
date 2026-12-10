@@ -1,0 +1,19 @@
+name: decision_engine_warehouse
+version: 1.0.0
+config-version: 2
+profile: decision_engine
+model-paths: [models]
+test-paths: [tests]
+target-path: target
+clean-targets: [target, dbt_packages]
+models:
+  decision_engine_warehouse:
+    staging:
+      +schema: silver
+      +materialized: view
+    intermediate:
+      +schema: silver
+      +materialized: table
+    marts:
+      +schema: gold
+      +materialized: table

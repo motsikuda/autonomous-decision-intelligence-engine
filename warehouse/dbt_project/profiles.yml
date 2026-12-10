@@ -1,0 +1,8 @@
+decision_engine:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: warehouse/decision_engine.duckdb
+      threads: 4
+      extensions: []
