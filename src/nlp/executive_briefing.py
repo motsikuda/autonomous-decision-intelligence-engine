@@ -97,36 +97,68 @@ def summarize_cross_cuts(alloc_df) -> dict[str, str]:
     return {"top_rationed": top_rat, "protected": top_pro}
 
 
+DOMAIN_LEXICON: dict[str, dict[str, str]] = {
+    "Retail": {"cap": "Working Capital", "space": "Shelf Space", "val": "gross margin"},
+    "NHS": {
+        "cap": "Clinical Pharmacy Budget",
+        "space": "Cold-Chain Storage",
+        "val": "patient care continuity",
+    },
+    "Aviation": {
+        "cap": "Spares Capital",
+        "space": "Hangar/Depot Capacity",
+        "val": "AOG avoidance value",
+    },
+    "Grid": {
+        "cap": "Balancing Reserve Budget",
+        "space": "Grid Capacity",
+        "val": "blackout avoidance value",
+    },
+}
+
+
+def _resolve_lexicon(domain_lens: str) -> dict[str, str]:
+    for key, lex in DOMAIN_LEXICON.items():
+        if key.lower() in domain_lens.lower():
+            return lex
+    return DOMAIN_LEXICON["Retail"]
+
+
 def answer_stakeholder_question(
-    question: str, alloc_df, payload: ExecutiveBriefingPayload, sym: str = "\u00a3"
+    question: str,
+    alloc_df,
+    payload: ExecutiveBriefingPayload,
+    sym: str = "\u00a3",
+    domain_lens: str = "Retail",
 ) -> str:
-    """Deterministic, zero-hallucination NLU/NLG response grounded in live LP and telemetry."""
+    """Deterministic, zero-hallucination NLU/NLG response adapted to domain vocabulary."""
     q = question.lower()
     cuts = summarize_cross_cuts(alloc_df)
+    lex = _resolve_lexicon(domain_lens)
     if any(k in q for k in ("who", "ration", "cut", "protect", "segment", "regime")):
         return (
             f"**Cross-Cut Attribution:** Highest rationing hit **{cuts['top_rationed']}**, "
-            f"while the LP solver protected **{cuts['protected']}**."
+            f"while the solver protected **{cuts['protected']}** to maximize {lex['val']}."
         )
     if any(k in q for k in ("why", "bottleneck", "constraint", "capital", "shelf", "budget")):
         dom = (
-            "Working Capital"
+            lex["cap"]
             if payload.avg_budget_shadow_price >= payload.avg_shelf_shadow_price
-            else "Physical Shelf Capacity"
+            else lex["space"]
         )
         return (
-            f"**Binding Constraint ({dom}):** Capital dual is "
-            f"**{sym}{payload.avg_budget_shadow_price:.4f}/{sym}1** vs. Shelf dual "
+            f"**Binding Constraint ({dom}):** {lex['cap']} dual is "
+            f"**{sym}{payload.avg_budget_shadow_price:.4f}/{sym}1** vs. {lex['space']} dual "
             f"**{sym}{payload.avg_shelf_shadow_price:.4f}/unit**."
         )
     if any(k in q for k in ("drift", "safe", "health", "psi", "coverage", "risk")):
         return (
             f"**Governance and Risk:** Max PSI is **{payload.max_psi_score:.4f}** "
             f"(**{payload.system_health_status}**) with "
-            f"**{payload.mean_conformal_coverage * 100:.1f}%** mean conformal coverage."
+            f"**{payload.mean_conformal_coverage * 100:.1f}%** forecast reliability."
         )
     return (
         f"**Executive Synthesis:** **{cuts['protected']}** is protected while "
-        f"**{cuts['top_rationed']}** absorbs constraint rationing under "
-        f"**{payload.system_health_status}** drift health."
+        f"**{cuts['top_rationed']}** absorbs rationing to protect {lex['val']} "
+        f"(**{payload.system_health_status}** drift health)."
     )

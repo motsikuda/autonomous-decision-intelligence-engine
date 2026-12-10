@@ -66,3 +66,10 @@ def test_all_story_charts_and_crosscut_nlp() -> None:
     assert "HOBBIES / Lumpy" in answer_stakeholder_question("Who was rationed?", alloc_df, payload)
     assert "Working Capital" in answer_stakeholder_question("Why bottleneck?", alloc_df, payload)
     assert "GREEN" in answer_stakeholder_question("Is drift safe?", alloc_df, payload)
+
+    assert "patient care continuity" in answer_stakeholder_question(
+        "Who?", alloc_df, payload, domain_lens="NHS Clinical"
+    )
+    assert "AOG avoidance" in answer_stakeholder_question(
+        "Who?", alloc_df, payload, domain_lens="Aviation MRO"
+    )

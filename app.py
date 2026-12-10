@@ -137,11 +137,29 @@ min_cov = float(data["metrics"]["coverage_80"].min())
 mean_cov = float(data["metrics"]["coverage_80"].mean())
 
 c1, c2, c3, c4, c5 = st.columns(5)
-c1.metric("Decisions", f"{len(alloc_df):,}")
-c2.metric("Conformal SLA", f"{mean_cov * 100:.1f}%")
-c3.metric("Capital Shadow", f"{sym}{sim_df['budget_shadow'].mean():.4f}/{sym}1")
-c4.metric("Shelf Shadow", f"{sym}{sim_df['shelf_shadow'].mean():.4f}/u")
-c5.metric("Drift Health", f"{health} ({max_psi:.3f})")
+c1.metric(
+    "Decisions", f"{len(alloc_df):,}", help="Total store-day SKU replenishment decisions solved."
+)
+c2.metric(
+    "Conformal SLA",
+    f"{mean_cov * 100:.1f}%",
+    help="Forecast Reliability Guarantee: share of actual demand inside the 80% risk band.",
+)
+c3.metric(
+    "Capital Shadow",
+    f"{sym}{sim_df['budget_shadow'].mean():.4f}/{sym}1",
+    help="Return on Next 1.00 of Budget: extra value gained per unit of liquidity added.",
+)
+c4.metric(
+    "Shelf Shadow",
+    f"{sym}{sim_df['shelf_shadow'].mean():.4f}/u",
+    help="Bottleneck Storage Value: extra value unlocked by adding 1 unit of physical space.",
+)
+c5.metric(
+    "Drift Health",
+    f"{health} ({max_psi:.3f})",
+    help="Model Safety Check: confirms live data matches training baseline (PSI < 0.10).",
+)
 
 tab_cfo, tab_sc, tab_price, tab_gov = st.tabs(
     [
@@ -217,4 +235,4 @@ with tab_gov:
         "Ask the Engine (Who was rationed? Why did value shift? Is drift safe?)",
         "Who was rationed and why?",
     )
-    gv2.success(answer_stakeholder_question(q_in, alloc_df, live_p, sym))
+    gv2.success(answer_stakeholder_question(q_in, alloc_df, live_p, sym, domain_lens=lens_name))
