@@ -159,7 +159,7 @@ def build_conformal_fan(sku_df: pd.DataFrame, sku_id: str, regime: str) -> go.Fi
             )
         )
     fig.update_layout(
-        title=f"{sku_id} ({regime}): Conformal Risk Band, Order Policy Q*, and Stockout Events",
+        title=f"{sku_id} ({regime}): 80% Conformal Band vs. LP Order Q*",
         hovermode="x unified",
         height=320,
         margin=dict(l=10, r=10, t=42, b=10),

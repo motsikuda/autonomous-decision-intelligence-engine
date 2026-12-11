@@ -110,6 +110,30 @@ CAT_LABELS = {
 }
 
 f_base = data["forecasts"][data["forecasts"]["store_id"] == sel_store].copy()
+SKU_PREFIX = {
+    "Grocery and Perishable Retail (Ocado / Sainsbury's)": {
+        "FOODS": "FOODS",
+        "HOUSEHOLD": "HOUSEHOLD",
+        "HOBBIES": "HOBBIES",
+    },
+    "NHS Clinical Pharmacy and MedTech Supply": {
+        "FOODS": "NHS-ACUTE",
+        "HOUSEHOLD": "NHS-COLD",
+        "HOBBIES": "NHS-WARD",
+    },
+    "Aviation and Defence Spare-Parts MRO (Rolls-Royce)": {
+        "FOODS": "RR-TURB",
+        "HOUSEHOLD": "RR-FRAME",
+        "HOBBIES": "RR-GND",
+    },
+    "Grid and Energy Balancing Reserve": {
+        "FOODS": "GRID-FFR",
+        "HOUSEHOLD": "GRID-THERM",
+        "HOBBIES": "GRID-BATT",
+    },
+}
+for raw_c, pfx in SKU_PREFIX[lens_name].items():
+    f_base["item_id"] = f_base["item_id"].str.replace(f"{raw_c}_", f"{pfx}_", regex=True)
 f_base["cat_id"] = f_base["cat_id"].map(CAT_LABELS[lens_name]).fillna(f_base["cat_id"])
 if sel_cat != "ALL":
     f_base = f_base[f_base["cat_id"] == sel_cat]
