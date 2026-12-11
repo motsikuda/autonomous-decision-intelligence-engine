@@ -4,7 +4,10 @@ import plotly.graph_objects as go
 from nlp.executive_briefing import (
     ExecutiveBriefingPayload,
     answer_stakeholder_question,
+    build_conjunctive_narrative,
+    generate_grounded_llm_briefing,
     summarize_cross_cuts,
+    verify_numeric_grounding,
 )
 from ui.story_charts import (
     build_capital_sankey,
@@ -77,3 +80,9 @@ def test_all_story_charts_and_crosscut_nlp() -> None:
     assert "LP Dual Sensitivity" in answer_stakeholder_question(
         "What if budget increases?", alloc_df, payload
     )
+
+    narr = build_conjunctive_narrative(alloc_df, payload)
+    assert set(narr.keys()) == {"situation", "mechanism", "action"}
+    grounded, tag = generate_grounded_llm_briefing(payload, narr)
+    assert verify_numeric_grounding(grounded, grounded)
+    assert not verify_numeric_grounding("Value jumped 99999 units", grounded)

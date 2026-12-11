@@ -69,6 +69,38 @@ def build_policy_waterfall(
             connector={"line": {"color": "#64748b"}},
         )
     )
+    deltas = {"Budget Cap": d_bud, "Shelf Cap": d_cap, "Demand Surge": d_shk}
+    dom_k = max(deltas, key=lambda k: abs(deltas[k]))
+    if abs(deltas[dom_k]) >= 1.0:
+        y_pos = (
+            bud_val if dom_k == "Budget Cap" else (cap_val if dom_k == "Shelf Cap" else active_val)
+        )
+        fig.add_annotation(
+            x=dom_k,
+            y=y_pos,
+            text=f"Primary Driver: {dom_k} ({sym}{deltas[dom_k]:,.0f})",
+            showarrow=True,
+            arrowhead=2,
+            ay=-34,
+            bgcolor="rgba(15,23,42,0.88)",
+            font=dict(color="#f8fafc", size=11),
+        )
+    deltas = {"Budget Cap": d_bud, "Shelf Cap": d_cap, "Demand Surge": d_shk}
+    dom_k = max(deltas, key=lambda k: abs(deltas[k]))
+    if abs(deltas[dom_k]) >= 1.0:
+        y_pos = (
+            bud_val if dom_k == "Budget Cap" else (cap_val if dom_k == "Shelf Cap" else active_val)
+        )
+        fig.add_annotation(
+            x=dom_k,
+            y=y_pos,
+            text=f"Primary Driver: {dom_k} ({sym}{deltas[dom_k]:,.0f})",
+            showarrow=True,
+            arrowhead=2,
+            ay=-34,
+            bgcolor="rgba(15,23,42,0.88)",
+            font=dict(color="#f8fafc", size=11),
+        )
     fig.update_layout(
         title=f"Counterfactual Value Bridge ({sym}) - Why Economic Value Shifted",
         height=330,
@@ -206,6 +238,28 @@ def build_causal_profit_curve(
             name="Selected Markdown",
             marker=dict(color="#dc2626", size=12),
         )
+    )
+    best_i = int(np.argmax(deltas))
+    fig.add_annotation(
+        x=float(discs[best_i] * 100.0),
+        y=float(deltas[best_i]),
+        text=f"Causal Optimum: {discs[best_i] * 100:.0f}% ({sym}{deltas[best_i]:,.0f})",
+        showarrow=True,
+        arrowhead=2,
+        ay=-32,
+        bgcolor="rgba(15,118,110,0.92)",
+        font=dict(color="#ffffff", size=11),
+    )
+    best_i = int(np.argmax(deltas))
+    fig.add_annotation(
+        x=float(discs[best_i] * 100.0),
+        y=float(deltas[best_i]),
+        text=f"Causal Optimum: {discs[best_i] * 100:.0f}% ({sym}{deltas[best_i]:,.0f})",
+        showarrow=True,
+        arrowhead=2,
+        ay=-32,
+        bgcolor="rgba(15,118,110,0.92)",
+        font=dict(color="#ffffff", size=11),
     )
     fig.add_hline(y=0.0, line_dash="dot", line_color="#64748b")
     fig.update_layout(

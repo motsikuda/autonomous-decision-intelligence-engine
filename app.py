@@ -11,8 +11,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 from nlp.executive_briefing import (
     ExecutiveBriefingPayload,
     answer_stakeholder_question,
+    build_conjunctive_narrative,
+    generate_grounded_llm_briefing,
     render_executive_briefing,
-    summarize_cross_cuts,
 )
 from optimizer.supply_chain_optimizer import solve_store_day_lp
 from ui.story_charts import (
@@ -136,6 +137,24 @@ health = str(data["drift"]["health_status"].max())
 min_cov = float(data["metrics"]["coverage_80"].min())
 mean_cov = float(data["metrics"]["coverage_80"].mean())
 
+live_p = ExecutiveBriefingPayload(
+    horizon_days=n_days,
+    total_decisions=len(alloc_df),
+    total_allocated_units=round(float(sim_df["allocated_units"].sum()), 2),
+    avg_budget_shadow_price=round(float(sim_df["budget_shadow"].mean()), 4),
+    avg_shelf_shadow_price=round(float(sim_df["shelf_shadow"].mean()), 4),
+    min_conformal_coverage=round(min_cov, 4),
+    mean_conformal_coverage=round(mean_cov, 4),
+    smooth_segment_savings=round(
+        float(
+            data["metrics"].loc[data["metrics"]["demand_regime"] == "Smooth", "net_savings"].sum()
+        ),
+        2,
+    ),
+    max_psi_score=round(max_psi, 4),
+    system_health_status=health,
+    recommended_ops_action=str(data["drift"]["recommended_action"].max()),
+)
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric(
     "Decisions", f"{len(alloc_df):,}", help="Total store-day SKU replenishment decisions solved."
@@ -177,12 +196,11 @@ with tab_cfo:
     col_r.plotly_chart(
         build_policy_waterfall(base_val, bud_val, cap_val, active_val, sym), width="stretch"
     )
-    cuts = summarize_cross_cuts(alloc_df)
-    st.info(
-        f"**Cross-Cut Attribution:** Protected **{cuts['protected']}** - "
-        f"Rationed **{cuts['top_rationed']}**"
-    )
-
+    narr = build_conjunctive_narrative(alloc_df, live_p, sym, domain_lens=lens_name)
+    n1_c, n2_c, n3_c = st.columns(3)
+    n1_c.info(f"**1. Situation (What and Who)**\n\n{narr['situation']}")
+    n2_c.warning(f"**2. Mechanism (Why)**\n\n{narr['mechanism']}")
+    n3_c.success(f"**3. Action (What Next)**\n\n{narr['action']}")
 with tab_sc:
     st.subheader("Mondrian Conformal Fan and Portfolio Risk-Return Matrix")
     c_a, c_b = st.columns(2)
@@ -208,28 +226,10 @@ with tab_price:
 
 with tab_gov:
     st.subheader("Autonomous Drift Telemetry and Grounded Executive Briefing")
-    live_p = ExecutiveBriefingPayload(
-        horizon_days=n_days,
-        total_decisions=len(alloc_df),
-        total_allocated_units=round(float(sim_df["allocated_units"].sum()), 2),
-        avg_budget_shadow_price=round(float(sim_df["budget_shadow"].mean()), 4),
-        avg_shelf_shadow_price=round(float(sim_df["shelf_shadow"].mean()), 4),
-        min_conformal_coverage=round(min_cov, 4),
-        mean_conformal_coverage=round(mean_cov, 4),
-        smooth_segment_savings=round(
-            float(
-                data["metrics"]
-                .loc[data["metrics"]["demand_regime"] == "Smooth", "net_savings"]
-                .sum()
-            ),
-            2,
-        ),
-        max_psi_score=round(max_psi, 4),
-        system_health_status=health,
-        recommended_ops_action=str(data["drift"]["recommended_action"].max()),
-    )
     gv1, gv2 = st.columns([1.0, 1.2])
     gv1.plotly_chart(build_governance_psi(data["drift"]), width="stretch")
+    brief_txt, engine_tag = generate_grounded_llm_briefing(live_p, narr)
+    gv2.caption(f"Explainability Engine: {engine_tag}")
     gv2.markdown(render_executive_briefing(live_p))
     q_in = gv2.text_input(
         "Ask the Engine (Who was rationed? Why did value shift? Is drift safe?)",

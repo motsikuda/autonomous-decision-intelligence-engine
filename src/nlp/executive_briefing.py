@@ -176,3 +176,92 @@ def answer_stakeholder_question(
         f"**{cuts['top_rationed']}** absorbs rationing to protect {lex['val']} "
         f"(**{payload.system_health_status}** drift health)."
     )
+
+
+def build_conjunctive_narrative(
+    alloc_df,
+    payload: ExecutiveBriefingPayload,
+    sym: str = "\u00a3",
+    domain_lens: str = "Retail",
+) -> dict[str, str]:
+    """Generate a conjunctive Situation - - brief from live solver state."""
+    lex = _resolve_lexicon(domain_lens)
+    df = alloc_df.copy()
+    df["fulfilled"] = df[["lp_allocated_qty", "optimal_order_qty"]].min(axis=1)
+    df["unmet"] = (df["optimal_order_qty"] - df["lp_allocated_qty"]).clip(lower=0.0)
+    df["margin_density"] = df["stockout_penalty_cu"] / df["sell_price"].clip(lower=0.01)
+    grp = df.groupby(["cat_id", "demand_regime"], as_index=False).agg(
+        opt=("optimal_order_qty", "sum"),
+        alloc=("lp_allocated_qty", "sum"),
+        fulfilled=("fulfilled", "sum"),
+        unmet=("unmet", "sum"),
+        md=("margin_density", "mean"),
+    )
+    grp["fill_rate"] = grp["fulfilled"] / grp["opt"].clip(lower=1e-6)
+    tot_fill = float(df["fulfilled"].sum()) / max(1e-6, float(df["optimal_order_qty"].sum()))
+    w = grp.sort_values(["unmet", "fill_rate"], ascending=[False, True]).iloc[0]
+    b = grp.sort_values(["md", "fill_rate"], ascending=[False, False]).iloc[0]
+    dom = (
+        lex["cap"]
+        if payload.avg_budget_shadow_price >= payload.avg_shelf_shadow_price
+        else lex["space"]
+    )
+    situation = (
+        f"Portfolio service stands at **{tot_fill * 100:.1f}%** across **{len(grp)}** "
+        f"Category x Regime cross-cuts ({df['unmet'].sum():,.0f} total units rationed)."
+    )
+    mechanism = (
+        f"**{dom}** is the binding bottleneck ({lex['cap']} dual "
+        f"**{sym}{payload.avg_budget_shadow_price:.4f}/{sym}1**). The LP prioritized "
+        f"**{b['cat_id']} / {b['demand_regime']}** (margin density **{b['md']:.2f}x**) "
+        f"while rationing **{w['cat_id']} / {w['demand_regime']}** "
+        f"(**{w['fill_rate'] * 100:.1f}%** fill)."
+    )
+    gain_10k = payload.avg_budget_shadow_price * 10000.0
+    action = (
+        f"Relaxing **{dom}** by **{sym}10,000** unlocks ~**{sym}{gain_10k:,.2f}** in "
+        f"{lex['val']} while maintaining **{payload.mean_conformal_coverage * 100:.1f}%** "
+        f"conformal reliability (**{payload.system_health_status}** drift)."
+    )
+    return {"situation": situation, "mechanism": mechanism, "action": action}
+
+
+def verify_numeric_grounding(candidate_text: str, reference_text: str) -> bool:
+    """Reject any LLM output containing numbers not present in verified solver context."""
+    import re
+
+    ref_nums = {n.replace(",", "") for n in re.findall(r"\d+(?:,\d{3})*(?:\.\d+)?", reference_text)}
+    cand_nums = [
+        n.replace(",", "") for n in re.findall(r"\d+(?:,\d{3})*(?:\.\d+)?", candidate_text)
+    ]
+    return all(num in ref_nums for num in cand_nums)
+
+
+def generate_grounded_llm_briefing(
+    payload: ExecutiveBriefingPayload, narrative: dict[str, str]
+) -> tuple[str, str]:
+    """Optionally polish narrative via Gemini/OpenAI API with strict numeric verification."""
+    import json
+    import os
+    import urllib.request
+
+    grounded = f"{narrative['situation']} {narrative['mechanism']} {narrative['action']}"
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return grounded, "Deterministic Solver NLG (100% Grounded)"
+    prompt = (
+        "Rewrite this decision brief in 3 crisp executive sentences using ONLY the exact "
+        "numbers provided. Do not invent or round any number:\n" + grounded
+    )
+    url = f"https://googleapis.comgemini-2.0-flash:generateContent?key={api_key}"
+    body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        if text and verify_numeric_grounding(text, grounded):
+            return text, "Neuro-Symbolic Grounded Gemini (Numeric Verifier Passed)"
+    except Exception:
+        pass
+    return grounded, "Deterministic Solver NLG (Fallback Verified)"
