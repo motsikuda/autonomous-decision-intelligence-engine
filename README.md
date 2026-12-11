@@ -1,6 +1,6 @@
 # Autonomous Retail and Supply-Chain Decision Intelligence Engine
 
-[![Live Control Tower](https://shields.io)](https://autonomous-decision-intelligence-engine-vqv4kub9zkz2e377m7obar.streamlit.app/)
+[![Live Control Tower](https://img.shields.io/badge/Live_Control_Tower-Streamlit_App-FF4B4B?logo=streamlit&logoColor=white)](https://autonomous-decision-intelligence-engine-vqv4kub9zkz2e377m7obar.streamlit.app/)
 
 > **Live Interactive Control Tower:** [https://autonomous-decision-intelligence-engine-vqv4kub9zkz2e377m7obar.streamlit.app/](https://autonomous-decision-intelligence-engine-vqv4kub9zkz2e377m7obar.streamlit.app/)
 
