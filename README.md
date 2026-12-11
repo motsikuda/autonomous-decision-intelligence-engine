@@ -2,7 +2,7 @@
 
 [![Live Control Tower](https://img.shields.io/badge/Live_Control_Tower-Streamlit_App-FF4B4B?logo=streamlit&logoColor=white)](https://autonomous-decision-intelligence-engine-vqv4kub9zkz2e377m7obar.streamlit.app/)
 
-> **Live Interactive Control Tower:** [https://autonomous-decision-intelligence-engine-vqv4kub9zkz2e377m7obar.streamlit.app/](https://autonomous-decision-intelligence-engine-vqv4kub9zkz2e377m7obar.streamlit.app/)
+> **Architected by [Kudakwashe Antony Motsi](https://www.linkedin.com/in/kudakwashe-motsi/)** - **Live Interactive Control Tower:** [https://autonomous-decision-intelligence-engine-vqv4kub9zkz2e377m7obar.streamlit.app/](https://autonomous-decision-intelligence-engine-vqv4kub9zkz2e377m7obar.streamlit.app/)
 
 Production-grade end-to-end Decision Intelligence platform fusing **Analytics Engineering (Polars + DuckDB + dbt-core)**, **Causal Machine Learning (EconML Double ML)**, **Regime-Switching Conformal Forecasting (LightGBM + MAPIE)**, **Constrained Operations Research (SciPy HiGHS LP)**, **Self-Reading Drift Telemetry (PSI + KS-Test)**, and **Grounded Pydantic Executive Briefings**.
 

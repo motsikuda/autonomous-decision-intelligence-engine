@@ -62,7 +62,8 @@ def load_gold_tables() -> dict[str, pd.DataFrame]:
 st.title("Autonomous Decision Intelligence Engine")
 st.caption(
     "Lakehouse (DuckDB + dbt) - Causal ML (EconML) -"
-    " Mondrian Conformal (MAPIE) - Constrained OR (SciPy HiGHS)"
+    " Mondrian Conformal (MAPIE) - Constrained OR (SciPy HiGHS) "
+    " - Architected by Kudakwashe Antony Motsi"
 )
 
 if not DB_PATH.exists():
