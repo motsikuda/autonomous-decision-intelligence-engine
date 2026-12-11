@@ -217,10 +217,15 @@ def build_conjunctive_narrative(
         f"while rationing **{w['cat_id']} / {w['demand_regime']}** "
         f"(**{w['fill_rate'] * 100:.1f}%** fill)."
     )
-    gain_10k = payload.avg_budget_shadow_price * 10000.0
+    if payload.avg_budget_shadow_price >= payload.avg_shelf_shadow_price:
+        g_val = payload.avg_budget_shadow_price * 10000.0
+        act_s = f"Relaxing **{dom}** by **{sym}10,000** unlocks ~**{sym}{g_val:,.2f}**"
+    else:
+        g_val = payload.avg_shelf_shadow_price * 1000.0
+        act_s = f"Expanding **{dom}** by **1,000 units** unlocks ~**{sym}{g_val:,.2f}**"
+    cov_pct = payload.mean_conformal_coverage * 100.0
     action = (
-        f"Relaxing **{dom}** by **{sym}10,000** unlocks ~**{sym}{gain_10k:,.2f}** in "
-        f"{lex['val']} while maintaining **{payload.mean_conformal_coverage * 100:.1f}%** "
+        f"{act_s} in {lex['val']} at **{cov_pct:.1f}%** "
         f"conformal reliability (**{payload.system_health_status}** drift)."
     )
     return {"situation": situation, "mechanism": mechanism, "action": action}

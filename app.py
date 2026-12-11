@@ -86,7 +86,31 @@ with st.sidebar:
     cap_ratio = st.slider("Physical Shelf / Reserve Cap (%)", 40, 100, 85, 5) / 100.0
     demand_shock = st.slider("Exogenous Demand Surge (%)", -20, 40, 0, 5) / 100.0
 
+CAT_LABELS = {
+    "Grocery and Perishable Retail (Ocado / Sainsbury's)": {
+        "FOODS": "FOODS",
+        "HOUSEHOLD": "HOUSEHOLD",
+        "HOBBIES": "HOBBIES",
+    },
+    "NHS Clinical Pharmacy and MedTech Supply": {
+        "FOODS": "Acute and Trauma Meds",
+        "HOUSEHOLD": "Cold-Chain Biologics",
+        "HOBBIES": "Ward Consumables",
+    },
+    "Aviation and Defence Spare-Parts MRO (Rolls-Royce)": {
+        "FOODS": "Turbine and Avionics",
+        "HOUSEHOLD": "Airframe Structural",
+        "HOBBIES": "Cabin and Ground Spares",
+    },
+    "Grid and Energy Balancing Reserve": {
+        "FOODS": "Fast Frequency Reserve",
+        "HOUSEHOLD": "Peak Thermal Dispatch",
+        "HOBBIES": "Battery Storage Reserve",
+    },
+}
+
 f_base = data["forecasts"][data["forecasts"]["store_id"] == sel_store].copy()
+f_base["cat_id"] = f_base["cat_id"].map(CAT_LABELS[lens_name]).fillna(f_base["cat_id"])
 if sel_cat != "ALL":
     f_base = f_base[f_base["cat_id"] == sel_cat]
 f_base["stockout_penalty_cu"] = f_base["stockout_penalty_cu"] * lens["cu"]
@@ -224,7 +248,9 @@ with tab_price:
     p1.plotly_chart(
         build_causal_profit_curve(alloc_df, struct_e, disc_pct, lens["cu"], sym), width="stretch"
     )
-    p2.plotly_chart(build_elasticity_forest(data["elasticity"]), width="stretch")
+    e_df = data["elasticity"].copy()
+e_df["cat_id"] = e_df["cat_id"].map(CAT_LABELS[lens_name]).fillna(e_df["cat_id"])
+p2.plotly_chart(build_elasticity_forest(e_df), width="stretch")
 
 with tab_gov:
     st.subheader("Autonomous Drift Telemetry and Grounded Executive Briefing")
