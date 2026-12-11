@@ -26,7 +26,9 @@ from ui.story_charts import (
     build_risk_bubble,
 )
 
-DB_PATH = Path("warehouse/decision_engine.duckdb")
+FULL_DB = Path("warehouse/decision_engine.duckdb")
+DEMO_DB = Path("data/demo_gold.duckdb")
+DB_PATH = FULL_DB if FULL_DB.exists() else DEMO_DB
 GBP = "\u00a3"
 
 DOMAIN_LENSES = {

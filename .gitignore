@@ -14,3 +14,5 @@ warehouse/dbt_project/logs/
 logs/
 
 .agents/
+
+!data/demo_gold.duckdb
