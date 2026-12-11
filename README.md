@@ -6,6 +6,16 @@
 
 Production-grade end-to-end Decision Intelligence platform fusing **Analytics Engineering (Polars + DuckDB + dbt-core)**, **Causal Machine Learning (EconML Double ML)**, **Regime-Switching Conformal Forecasting (LightGBM + MAPIE)**, **Constrained Operations Research (SciPy HiGHS LP)**, **Self-Reading Drift Telemetry (PSI + KS-Test)**, and **Grounded Pydantic Executive Briefings**.
 
+## Why This Exists & How to Navigate the Control Tower
+
+Traditional analytics stops at point predictions (`"demand will be 120 units"`), leaving leaders blind to **tail uncertainty, causal price dilution, and hard budget or physical capacity limits**. This engine closes the loop across **Grocery Retail**, **NHS Clinical Pharmacy**, **Aviation MRO**, and **Grid Energy Balancing**:
+
+- **Sidebar (Policy & Domain Levers):** Switch the **Operating Domain** (re-weighting underage vs. overage penalties) and stress-test **Working Capital Budget**, **Shelf/Reserve Capacity**, or **Exogenous Demand Surges**.
+- **Tab 1 — CFO & Policy Story:** Traces **who** stays protected vs. rationed (`Sankey Flow`), **why** economic value shifted (`Counterfactual Waterfall`), and a live **Situation -> Mechanism -> Action** brief.
+- **Tab 2 — Risk & Conformal X-Ray:** Visualizes distribution-free 80% Mondrian conformal intervals (`90.0%` empirical coverage), stockout events, and SKU risk concentration.
+- **Tab 3 — Causal Elasticity Lab:** Uses `EconML` Double Machine Learning to map concave markdown profit curves and pinpoint the exact margin-optimal discount.
+- **Tab 4 — Governance & Briefing:** Audits feature drift (`PSI` vs. SLA thresholds) and provides a `Pydantic`-grounded **Ask the Engine** interface powered by LP dual shadow prices.
+
 ## Verified Benchmark Results (M5 Forecasting Dataset)
 
 | Pipeline Layer | Engine | Verified Production Metric |
